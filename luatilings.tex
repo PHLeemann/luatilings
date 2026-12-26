@@ -1,0 +1,112 @@
+%!TEX TS-program = lualatex
+\documentclass{article}
+
+%––––––––––––––––––––––––––––––––––––%
+%			Penrose tiling for the background			%
+%––––––––––––––––––––––––––––––––––––%
+\usepackage{luadraw}
+\begin{luacode*}
+-- m = page number
+function background(m)
+
+-- math.fmod(a,p)+b depth of the iterations is: [a]+b, [a]+b+1, …, [a]+b+p-1,[a]+b, … where [a] is the rest of a/p
+local iterations = math.fmod(m-1,6)+6
+
+-- constants and variables
+local i, pi = cpx.I, math.pi
+local r = {} -- to store the tenth roots of unity
+for k = 1, 9 do
+    r[k] = Zp(1, k*math.pi/5)
+end
+
+-- scale the result. This is an alternative approach to the window's one
+local scale = 1 -- iterations/2 -- scale the result
+
+-- adapt the window to the number of iterations
+local w = {}
+w[1] = 1
+-- if iterations <= 4 then
+-- 	w[1] = 5-iterations
+-- else
+--	w[1] = 1
+-- end
+
+-- start the graph
+local g = graph:new{margin={0,0,0,0},
+	window={-w[1],w[1],-w[1],w[1]}, -- restrict ourself to a fully paved rectangle
+	size={31,31} -- full page
+	}
+
+-- rotate the graph by 0, 18, 36, 54, 0, … ° (5 by 5)
+if math.fmod(m-1,10) >= 5 then
+	g:Rotate(18)
+else
+end
+if math.fmod(m-1,20) >= 10 then
+	g:Rotate(36)
+else
+end
+
+-- choose the color
+g:Linecolor("lightgray!25")
+
+-- each Penrose tile correspond to P[t,a,c] where t is the type (1for kite, 2 for arrow), a = vertex with biggest angle and c = opposite vertex
+-- replace each kite with 2 kites and an arrow; and each arrow with a kite and an arrow
+local function selfsim(P)
+    local t, a, c = P[1], P[2], P[3]
+    local o = c + (r[2] + r[8]) * (a - c)
+    if t == 1 then
+        return {{1, o, c + r[1] * (a - c)},
+               {1, o, c + r[9] * (a - c)},
+               {2, o + r[6] * (a - o), c}}
+    else
+        return {{1, a, c},
+               {2, c + r[1] * (a - c), a + r[7] * (c - a)}}
+    end
+end
+
+-- S is a list of triples, each triple corresponds to a Penrose tile
+local S = {{1, -2*i, 3*i}} -- start with one kite
+-- construct the full list of tiles
+for k = 1, iterations do -- iterate
+	local newS = {} -- temp variable
+	for j = 1, #S do -- for each j element of S
+		for t, v in ipairs(selfsim(S[j])) do -- do selfsim(j), obtains 2 or 3 triples, for each thus triple
+			table.insert(newS, v) -- add it to the new list
+		end
+	end
+	S = newS -- S is now the new list
+end
+
+-- draw the polygones
+for j = 1, #S do
+	local t, a, c = S[j][1], S[j][2], S[j][3]
+	if t == 1 then -- t=1 <=> kite
+		g:Dpolyline({scale*a, scale*(c + r[1] * (a - c)), scale*c, scale*(c + r[9] * (a - c))}, true) -- true=closed
+	else -- t=2 <=> arrow
+		g:Dpolyline({scale*a, scale*(a + r[7] * (c - a)), scale*c, scale*(a + r[3] * (c - a))}, true)
+	end
+end
+
+g:Sendtotex()
+end
+\end{luacode*}
+\newcommand*\background{\directlua{background(tex.count['c@page'])}}%
+
+\AddToHook{shipout/background}
+{%
+    \put(0,-\paperheight){\background}%
+} 
+
+
+\usepackage{lipsum}
+\begin{document}
+
+\lipsum
+
+\lipsum
+
+\lipsum
+
+
+\end{document}  
