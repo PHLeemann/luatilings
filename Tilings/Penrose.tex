@@ -1,0 +1,20 @@
+% !TEX TS-program = LuaLaTeX
+\documentclass{standalone}
+\usepackage{luamplib}% for the MetaPost version
+\usepackage{luadraw}% for the luadraw version
+\usepackage{l3draw}% for the l3draw version
+\usepackage{pgfcore}% for the pure pgf version
+\usepackage{tikz}% for the TikZ version
+\directlua{Penrose = require "Penrose_tilling"}
+\begin{document}
+%\directlua{Penrose.Robinsonl3()} % 38 seconds for 11 iterations
+
+%\directlua{Penrose.RobinsonTikZ()} % 24 seconds for 11 iterations
+
+%\directlua{Penrose.Robinsonpgf()} % 15 seconds for 11 iterations
+
+%\directlua{Penrose.Robinsonld()} % 16 seconds for 11 iterations
+
+\directlua{Penrose.RobinsonMP()}
+
+\end{document}
